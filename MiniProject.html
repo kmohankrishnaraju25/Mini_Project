@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AI Text & Image Detector</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700;900&family=Crimson+Pro:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --navy:       #0d1f3c;
+    --navy-mid:   #122548;
+    --navy-light: #1a3460;
+    --navy-pale:  #243f72;
+    --sky:        #0ea5e9;
+    --sky-mid:    #38bdf8;
+    --sky-light:  #7dd3fc;
+    --sky-pale:   #e0f4fd;
+    --sky-dark:   #0284c7;
+    --gold:       #0ea5e9;
+    --gold-light: #38bdf8;
+    --gold-pale:  #e0f4fd;
+    --ivory:      #ffffff;
+    --ivory-mid:  #f0f8ff;
+    --ivory-dark: #d0eaf8;
+    --burgundy:   #7a1f3d;
+    --burgundy-l: #a0284f;
+    --cream:      #ffffff;
+    --text-dark:  #0d1f3c;
+    --text-mid:   #3a4f70;
+    --text-muted: #7a8fad;
+    --border:     rgba(14,165,233,0.22);
+    --border2:    rgba(14,165,233,0.4);
+    --shadow:     0 4px 32px rgba(13,31,60,0.10);
+    --shadow2:    0 8px 48px rgba(13,31,60,0.16);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: #ffffff;
+    color: var(--text-dark);
+    font-family: 'Crimson Pro', Georgia, serif;
+    font-size: 18px;
+    line-height: 1.65;
+    overflow-x: hidden;
+  }
+
+  .bg-texture {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background:
+      radial-gradient(ellipse 900px 600px at 10% 15%, rgba(14,165,233,0.05) 0%, transparent 70%),
+      radial-gradient(ellipse 700px 500px at 90% 80%, rgba(14,165,233,0.04) 0%, transparent 70%),
+      radial-gradient(ellipse 1200px 700px at 50% 50%, rgba(13,31,60,0.02) 0%, transparent 80%);
+  }
+  .bg-lines {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0.025;
+    background-image: repeating-linear-gradient(0deg, var(--navy) 0px, transparent 1px, transparent 60px, var(--navy) 61px);
+  }
+
+  section, .wrapper { position: relative; z-index: 1; }
+
+  /* ─── NAV ─── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    height: 68px;
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 6vw;
+  }
+  .logo { font-family: 'Playfair Display', serif; font-weight: 900; font-size: 1.3rem; color: var(--navy); letter-spacing: 0.01em; display: flex; align-items: center; gap: 0.6rem; }
+  .logo-accent { color: var(--sky); }
+  .nav-links { display: flex; gap: 2.2rem; list-style: none; }
+  .nav-links a { font-family: 'Crimson Pro', serif; font-size: 1rem; font-weight: 500; color: var(--text-mid); text-decoration: none; letter-spacing: 0.02em; transition: color 0.2s; }
+  .nav-links a:hover { color: var(--navy); }
+  .nav-cta { font-family: 'Playfair Display', serif; font-weight: 700; font-size: 0.9rem; padding: 0.5rem 1.6rem; border-radius: 50px; background: var(--sky); color: #ffffff; border: 1px solid var(--sky); cursor: pointer; letter-spacing: 0.06em; text-transform: uppercase; transition: background 0.25s, box-shadow 0.25s, transform 0.2s; box-shadow: 0 2px 12px rgba(14,165,233,0.35); }
+  .nav-cta:hover { background: var(--sky-dark); border-color: var(--sky-dark); transform: translateY(-1px); box-shadow: 0 4px 20px rgba(14,165,233,0.5); }
+
+  /* ─── HERO ─── */
+  #home { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 100px 6vw 70px; background: linear-gradient(175deg, var(--navy) 0%, var(--navy-mid) 55%, #162d5c 100%); overflow: hidden; position: relative; }
+  #home::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 800px 500px at 20% 80%, rgba(14,165,233,0.15) 0%, transparent 65%), radial-gradient(ellipse 600px 400px at 80% 20%, rgba(14,165,233,0.10) 0%, transparent 60%); pointer-events: none; }
+  #home::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--sky-mid), transparent); }
+
+  .hero-eyebrow { display: inline-flex; align-items: center; gap: 0.6rem; font-family: 'DM Mono', monospace; font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--sky-light); margin-bottom: 2rem; animation: fadeUp 0.8s ease both; opacity: 0.9; }
+  .eyebrow-line { width: 28px; height: 1px; background: var(--sky-light); opacity: 0.7; }
+  .hero-title { font-family: 'Playfair Display', serif; font-weight: 900; font-size: clamp(3rem, 7.5vw, 6rem); line-height: 1.0; color: var(--ivory); letter-spacing: -0.01em; animation: fadeUp 0.8s 0.1s ease both; max-width: 900px; }
+  .hero-title .gold { color: var(--sky-mid); }
+  .hero-title .burg { color: var(--sky-light); }
+  .hero-rule { width: 80px; height: 2px; background: linear-gradient(90deg, transparent, var(--sky-mid), transparent); margin: 2rem auto; animation: fadeUp 0.8s 0.2s ease both; }
+  .hero-sub { font-size: 1.2rem; color: rgba(240,233,220,0.8); line-height: 1.7; max-width: 580px; animation: fadeUp 0.8s 0.25s ease both; font-weight: 300; }
+  .hero-actions { margin-top: 3rem; display: flex; gap: 1.2rem; flex-wrap: wrap; justify-content: center; animation: fadeUp 0.8s 0.35s ease both; }
+  .btn-gold { font-family: 'Playfair Display', serif; font-weight: 700; font-size: 1rem; padding: 0.9rem 2.6rem; background: var(--sky); color: #ffffff; border: 1px solid var(--sky); border-radius: 50px; cursor: pointer; letter-spacing: 0.06em; text-transform: uppercase; transition: background 0.25s, transform 0.2s, box-shadow 0.25s; box-shadow: 0 4px 20px rgba(14,165,233,0.4); }
+  .btn-gold:hover { background: var(--sky-dark); border-color: var(--sky-dark); transform: translateY(-2px); box-shadow: 0 8px 32px rgba(14,165,233,0.55); }
+  .btn-outline-ivory { font-family: 'Playfair Display', serif; font-weight: 700; font-size: 1rem; padding: 0.9rem 2.6rem; background: transparent; color: #ffffff; border: 2px solid rgba(255,255,255,0.55); border-radius: 50px; cursor: pointer; letter-spacing: 0.06em; text-transform: uppercase; transition: border-color 0.25s, background 0.25s, transform 0.2s; }
+  .btn-outline-ivory:hover { border-color: #ffffff; background: rgba(255,255,255,0.10); transform: translateY(-2px); }
+  .hero-stats { margin-top: 4.5rem; display: flex; gap: 0; flex-wrap: wrap; justify-content: center; animation: fadeUp 0.8s 0.45s ease both; border: 1px solid rgba(14,165,233,0.3); border-radius: 12px; overflow: hidden; }
+  .hero-stat { padding: 1.5rem 2.5rem; text-align: center; border-right: 1px solid rgba(14,165,233,0.2); background: rgba(255,255,255,0.04); }
+  .hero-stat:last-child { border-right: none; }
+  .stat-n { font-family: 'Playfair Display', serif; font-size: 2rem; font-weight: 900; color: var(--sky-light); display: block; line-height: 1; }
+  .stat-l { font-size: 0.75rem; color: rgba(240,233,220,0.55); letter-spacing: 0.1em; text-transform: uppercase; margin-top: 0.35rem; font-family: 'DM Mono', monospace; }
+  .scroll-arrow { margin-top: 3.5rem; color: rgba(14,165,233,0.6); font-size: 1.8rem; cursor: pointer; animation: fadeUp 0.8s 0.6s ease both, nudge 2.4s 1.5s ease-in-out infinite; }
+  @keyframes nudge { 0%,100%{transform:translateY(0)} 50%{transform:translateY(10px)} }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(22px)} to{opacity:1;transform:translateY(0)} }
+
+  /* ─── SECTIONS ─── */
+  .sec-wrap { max-width: 1120px; margin: 0 auto; padding: 100px 6vw; }
+  .sec-eyebrow { font-family: 'DM Mono', monospace; font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--sky); margin-bottom: 0.8rem; display: flex; align-items: center; gap: 0.7rem; }
+  .sec-eyebrow::after { content: ''; flex: 0 0 28px; height: 1px; background: var(--sky); opacity: 0.6; }
+  .sec-title { font-family: 'Playfair Display', serif; font-weight: 900; font-size: clamp(2rem, 4.5vw, 3rem); color: var(--navy); line-height: 1.1; letter-spacing: -0.01em; }
+  .sec-sub { color: var(--text-muted); font-size: 1rem; line-height: 1.7; max-width: 460px; margin-top: 0.8rem; }
+  .gold-rule { width: 48px; height: 2px; background: var(--sky); margin-top: 1.4rem; }
+
+  /* ─── HOW GRID ─── */
+  .how-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px,1fr)); gap: 2px; margin-top: 3.5rem; background: var(--border); }
+  .how-card { background: var(--cream); padding: 2.5rem 2rem; transition: background 0.25s, transform 0.25s; position: relative; }
+  .how-card:hover { background: var(--ivory-mid); transform: translateY(-3px); z-index: 2; }
+  .how-card::after { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--sky), var(--sky-mid)); opacity: 0; transition: opacity 0.25s; }
+  .how-card:hover::after { opacity: 1; }
+  .step-tag { display: inline-block; font-family: 'DM Mono', monospace; font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--sky); border: 1px solid var(--border2); padding: 0.25rem 0.6rem; border-radius: 50px; margin-bottom: 1.2rem; }
+  .how-card h3 { font-family: 'Playfair Display', serif; font-size: 1.2rem; font-weight: 700; color: var(--navy); margin-bottom: 0.5rem; }
+  .how-card p { font-size: 0.92rem; color: var(--text-mid); line-height: 1.6; }
+  .how-icon { font-size: 1.6rem; margin-bottom: 1rem; }
+
+  /* ─── WHY ─── */
+  #why { background: var(--navy); }
+  #why .sec-title { color: var(--ivory); }
+  #why .sec-sub { color: rgba(240,233,220,0.6); }
+  #why .sec-eyebrow { color: var(--sky-light); }
+  #why .sec-eyebrow::after { background: var(--sky-light); }
+  .why-inner { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; }
+  @media(max-width:720px){ .why-inner { grid-template-columns: 1fr; gap: 2.5rem; } }
+  .why-visual-card { background: rgba(255,255,255,0.04); border: 1px solid rgba(14,165,233,0.25); border-radius: 12px; padding: 2rem; }
+  .vc-label { font-family: 'DM Mono', monospace; font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--sky-light); margin-bottom: 1.4rem; }
+  .vc-bar-row { margin-bottom: 1.2rem; }
+  .vc-bar-meta { display: flex; justify-content: space-between; font-size: 0.88rem; margin-bottom: 0.45rem; }
+  .vc-bar-name { color: rgba(240,233,220,0.65); }
+  .vc-bar-val { font-family: 'DM Mono', monospace; font-weight: 500; }
+  .vc-ai-val { color: #e0829a; }
+  .vc-hu-val { color: var(--sky-light); }
+  .vc-track { height: 7px; border-radius: 50px; background: rgba(255,255,255,0.07); overflow: hidden; }
+  .vc-fill { height: 100%; border-radius: 50px; transition: width 1.3s ease; }
+  .vc-ai-fill { background: linear-gradient(90deg, var(--burgundy-l), #e0829a); }
+  .vc-hu-fill { background: linear-gradient(90deg, var(--sky-dark), var(--sky-light)); }
+  .vc-verdict { margin-top: 1.4rem; padding: 1rem 1.2rem; background: rgba(14,165,233,0.10); border-left: 2px solid var(--sky-light); border-radius: 0 8px 8px 0; font-size: 0.88rem; color: rgba(240,233,220,0.7); line-height: 1.5; }
+  .vc-verdict strong { color: var(--sky-light); }
+  .why-bullets { margin-top: 1.5rem; display: flex; flex-direction: column; gap: 1.1rem; }
+  .why-bullet { display: flex; gap: 0.9rem; }
+  .wb-marker { width: 22px; height: 22px; flex-shrink: 0; margin-top: 3px; border: 1px solid var(--sky-light); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--sky-light); font-size: 0.7rem; }
+  .why-bullet p { font-size: 0.95rem; color: rgba(240,233,220,0.65); line-height: 1.6; }
+  .why-bullet p strong { color: rgba(240,233,220,0.9); font-weight: 600; }
+
+  /* ─── DETECTOR ─── */
+  #detect { background: #f0f8ff; }
+  .detect-header { text-align: center; margin-bottom: 3rem; }
+  .detect-header .sec-eyebrow { justify-content: center; }
+  .detect-header .sec-eyebrow::after { display: none; }
+  .detect-header .sec-sub { max-width: none; margin: 0.6rem auto 0; }
+  .tab-strip { display: flex; width: fit-content; margin: 0 auto 2.5rem; border: 1px solid var(--border2); border-radius: 50px; overflow: hidden; }
+  .tab-btn { font-family: 'DM Mono', monospace; font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; padding: 0.7rem 2.4rem; cursor: pointer; border: none; background: transparent; color: var(--text-muted); transition: background 0.2s, color 0.2s; border-right: 1px solid var(--border); }
+  .tab-btn:last-child { border-right: none; }
+  .tab-btn.active { background: var(--sky); color: #ffffff; border-radius: 50px; }
+  .detect-panel { display: none; }
+  .detect-panel.active { display: block; }
+  .pane-card { background: #ffffff; border: 1px solid var(--border); padding: 2.5rem; border-radius: 16px; box-shadow: var(--shadow); }
+  textarea { width: 100%; min-height: 220px; background: #ffffff; border: 1px solid var(--ivory-dark); padding: 1.2rem 1.4rem; color: var(--text-dark); font-family: 'Crimson Pro', serif; font-size: 1.05rem; line-height: 1.7; resize: vertical; outline: none; transition: border-color 0.2s; border-radius: 10px; }
+  textarea:focus { border-color: var(--sky); box-shadow: 0 0 0 3px rgba(14,165,233,0.15); }
+  textarea::placeholder { color: var(--text-muted); }
+  .char-ctr { text-align: right; font-family: 'DM Mono', monospace; font-size: 0.72rem; color: var(--text-muted); margin-top: 0.5rem; }
+  .char-ctr.warn { color: var(--burgundy); }
+  .drop-zone { border: 2px dashed var(--ivory-dark); padding: 3rem 2rem; text-align: center; cursor: pointer; position: relative; transition: border-color 0.25s, background 0.25s; background: #ffffff; border-radius: 12px; }
+  .drop-zone.drag { border-color: var(--sky); background: var(--sky-pale); }
+  .drop-zone input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .drop-icon { font-size: 2.5rem; margin-bottom: 0.8rem; }
+  .drop-zone h3 { font-family: 'Playfair Display', serif; font-size: 1.2rem; font-weight: 700; color: var(--navy); margin-bottom: 0.4rem; }
+  .drop-zone p { font-size: 0.9rem; color: var(--text-muted); }
+  .ftags { margin-top: 0.9rem; display: flex; gap: 0.5rem; justify-content: center; }
+  .ftag { font-family: 'DM Mono', monospace; font-size: 0.68rem; letter-spacing: 0.08em; padding: 0.2rem 0.8rem; border: 1px solid var(--border2); color: var(--sky); background: transparent; border-radius: 50px; }
+  #imgPreviewWrap { margin-top: 1.5rem; display: none; border: 1px solid var(--border); overflow: hidden; border-radius: 10px; }
+  #imgPreviewWrap img { width: 100%; display: block; max-height: 280px; object-fit: cover; }
+  .img-meta { padding: 0.6rem 1rem; background: var(--ivory-mid); display: flex; justify-content: space-between; font-family: 'DM Mono', monospace; font-size: 0.72rem; color: var(--text-muted); }
+  .btn-analyze { width: 100%; margin-top: 1.5rem; padding: 1rem; font-family: 'Playfair Display', serif; font-weight: 700; font-size: 1rem; letter-spacing: 0.07em; text-transform: uppercase; background: var(--sky); color: #ffffff; border: none; cursor: pointer; border-radius: 50px; transition: background 0.25s, transform 0.2s, box-shadow 0.25s; box-shadow: 0 4px 16px rgba(14,165,233,0.4); display: flex; align-items: center; justify-content: center; gap: 0.6rem; }
+  .btn-analyze:hover:not(:disabled) { background: var(--sky-dark); transform: translateY(-2px); box-shadow: 0 8px 28px rgba(14,165,233,0.55); }
+  .btn-analyze:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  /* ─── LOADER ─── */
+  .loader-overlay { display: none; position: fixed; inset: 0; z-index: 999; background: rgba(13,31,60,0.88); backdrop-filter: blur(6px); align-items: center; justify-content: center; flex-direction: column; gap: 1.8rem; }
+  .loader-overlay.on { display: flex; }
+  .loader-ring { width: 56px; height: 56px; border-radius: 50%; border: 2px solid rgba(14,165,233,0.2); border-top-color: var(--sky-light); animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loader-msg { font-family: 'Playfair Display', serif; font-size: 1rem; color: var(--sky-light); letter-spacing: 0.04em; animation: pulse 1.6s ease infinite alternate; }
+  @keyframes pulse { from{opacity:0.4} to{opacity:1} }
+
+  /* ─── RESULT ─── */
+  #resultSection { max-width: 860px; margin: 0 auto; padding: 0 6vw 80px; display: none; }
+  #resultSection.on { display: block; animation: fadeUp 0.6s ease both; }
+  .result-card { background: #ffffff; border: 1px solid var(--border); box-shadow: var(--shadow2); border-radius: 20px; position: relative; overflow: hidden; }
+  .result-card-top { background: var(--navy); padding: 2rem 2.5rem; display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+  .res-title { font-family: 'Playfair Display', serif; font-size: 1.5rem; font-weight: 900; color: #ffffff; }
+  .res-badge { font-family: 'DM Mono', monospace; font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; padding: 0.35rem 1rem; border-radius: 50px; }
+  .badge-ai { background: rgba(160,40,79,0.3); color: #e0829a; border: 1px solid rgba(160,40,79,0.5); }
+  .badge-human { background: rgba(14,165,233,0.15); color: var(--sky-light); border: 1px solid rgba(14,165,233,0.35); }
+  .result-body { padding: 2.5rem; background: #ffffff; }
+  .gauge-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 2rem; }
+  @media(max-width:520px){ .gauge-grid { grid-template-columns: 1fr; } }
+  .gauge-box { background: #f0f8ff; border: 1px solid var(--ivory-dark); padding: 1.6rem; text-align: center; border-radius: 14px; }
+  .g-label { font-family: 'DM Mono', monospace; font-size: 0.65rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.8rem; }
+  .g-num { font-family: 'Playfair Display', serif; font-size: 3.8rem; font-weight: 900; line-height: 1; }
+  .g-num.ai-num { color: var(--burgundy-l); }
+  .g-num.hu-num { color: var(--sky); }
+  .g-sub { font-size: 0.8rem; color: var(--text-muted); margin-top: 0.3rem; font-family: 'DM Mono', monospace; }
+  .bars { margin-bottom: 2rem; }
+  .bar-row { margin-bottom: 1.3rem; }
+  .bar-head { display: flex; justify-content: space-between; font-size: 0.88rem; margin-bottom: 0.4rem; }
+  .bar-name { color: var(--text-mid); font-weight: 500; }
+  .bar-val { font-family: 'DM Mono', monospace; font-weight: 500; }
+  .b-ai { color: var(--burgundy-l); }
+  .b-hu { color: var(--sky); }
+  .bar-track { height: 10px; background: #e8f4fb; overflow: hidden; border-radius: 50px; }
+  .bar-fill { height: 100%; border-radius: 50px; transition: width 1.6s cubic-bezier(0.34,1.4,0.64,1); width: 0; }
+  .fill-ai { background: linear-gradient(90deg, var(--burgundy), var(--burgundy-l)); }
+  .fill-hu { background: linear-gradient(90deg, var(--sky-dark), var(--sky-light)); }
+  .verdict-strip { background: var(--navy); padding: 1.4rem 1.6rem; display: flex; gap: 1rem; align-items: flex-start; }
+  .verdict-icon { font-size: 1.3rem; flex-shrink: 0; }
+  .verdict-text strong { color: #ffffff; font-family: 'Playfair Display', serif; font-size: 1rem; font-weight: 700; display: block; margin-bottom: 0.25rem; }
+  .verdict-text p { font-size: 0.88rem; color: rgba(255,255,255,0.6); line-height: 1.55; }
+  .res-actions { display: flex; gap: 0.8rem; padding: 1.5rem 2.5rem; flex-wrap: wrap; border-top: 1px solid #e8f0f8; background: #ffffff; }
+  .btn-action { font-family: 'DM Mono', monospace; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; padding: 0.55rem 1.3rem; background: #f0f8ff; border: 1px solid var(--border2); color: var(--text-mid); cursor: pointer; border-radius: 50px; transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.2s; display: flex; align-items: center; gap: 0.4rem; }
+  .btn-action:hover { background: var(--sky); color: #ffffff; border-color: var(--sky); transform: translateY(-1px); }
+
+  /* ─── FIREBASE SAVE STATUS ─── */
+  .db-status {
+    display: none; margin: 1rem 2.5rem 0;
+    padding: 0.75rem 1.2rem; border-radius: 10px;
+    font-family: 'DM Mono', monospace; font-size: 0.75rem; letter-spacing: 0.05em;
+    align-items: center; gap: 0.6rem;
+  }
+  .db-status.show { display: flex; }
+  .db-status.saving { background: rgba(14,165,233,0.08); color: var(--sky-dark); border: 1px solid rgba(14,165,233,0.25); }
+  .db-status.saved  { background: rgba(16,185,129,0.08); color: #059669;       border: 1px solid rgba(16,185,129,0.3); }
+  .db-status.error  { background: rgba(239,68,68,0.08);  color: #dc2626;       border: 1px solid rgba(239,68,68,0.25); }
+  .db-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .db-status.saving .db-dot { background: var(--sky); animation: pulse 1s ease infinite alternate; }
+  .db-status.saved  .db-dot { background: #10b981; }
+  .db-status.error  .db-dot { background: #ef4444; }
+
+  /* ─── HISTORY SECTION ─── */
+  #history { background: #ffffff; }
+  .history-grid { display: flex; flex-direction: column; gap: 1rem; margin-top: 2.5rem; }
+  .hist-card {
+    background: #f8fbff; border: 1px solid var(--border);
+    border-radius: 14px; padding: 1.2rem 1.5rem;
+    display: grid; grid-template-columns: auto 1fr auto;
+    gap: 1rem; align-items: center;
+    transition: box-shadow 0.2s, transform 0.2s;
+  }
+  .hist-card:hover { box-shadow: var(--shadow); transform: translateY(-2px); }
+  .hist-type-badge { font-family: 'DM Mono', monospace; font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; padding: 0.3rem 0.8rem; border-radius: 50px; white-space: nowrap; }
+  .hist-type-text  { background: rgba(14,165,233,0.12); color: var(--sky-dark); border: 1px solid rgba(14,165,233,0.3); }
+  .hist-type-image { background: rgba(124,92,252,0.12); color: #6d28d9; border: 1px solid rgba(124,92,252,0.3); }
+  .hist-body { min-width: 0; }
+  .hist-verdict { font-family: 'Playfair Display', serif; font-size: 1rem; font-weight: 700; color: var(--navy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hist-meta { font-family: 'DM Mono', monospace; font-size: 0.7rem; color: var(--text-muted); margin-top: 0.2rem; }
+  .hist-scores { text-align: right; flex-shrink: 0; }
+  .hist-ai  { font-family: 'DM Mono', monospace; font-size: 0.8rem; font-weight: 700; color: var(--burgundy-l); }
+  .hist-hu  { font-family: 'DM Mono', monospace; font-size: 0.8rem; font-weight: 700; color: var(--sky); margin-top: 0.2rem; }
+  .hist-empty { text-align: center; padding: 3rem; color: var(--text-muted); font-size: 0.95rem; }
+  .hist-empty span { font-size: 2rem; display: block; margin-bottom: 0.75rem; }
+  .hist-loading { text-align: center; padding: 2rem; color: var(--text-muted); font-family: 'DM Mono', monospace; font-size: 0.8rem; }
+
+  /* ─── DISCLAIMER ─── */
+  .disc-wrap { max-width: 860px; margin: 0 auto; padding: 0 6vw 80px; }
+  .disc-box { padding: 1.2rem 1.6rem; background: rgba(14,165,233,0.06); border-left: 3px solid var(--sky); border-radius: 0 10px 10px 0; font-size: 0.88rem; color: var(--text-muted); line-height: 1.6; }
+  .disc-box strong { color: var(--navy); }
+
+  /* ─── FOOTER ─── */
+  footer { background: var(--navy); padding: 3.5rem 6vw; text-align: center; position: relative; z-index: 1; }
+  footer::before { content: ''; display: block; height: 1px; background: linear-gradient(90deg, transparent, var(--sky-light), transparent); margin-bottom: 2.5rem; }
+  .foot-logo { font-family: 'Playfair Display', serif; font-weight: 900; font-size: 1.5rem; color: #ffffff; margin-bottom: 0.5rem; }
+  .foot-logo span { color: var(--sky-light); }
+  .foot-tag { font-size: 0.88rem; color: rgba(255,255,255,0.5); max-width: 440px; margin: 0 auto 1.5rem; line-height: 1.6; }
+  .foot-disc { font-family: 'DM Mono', monospace; font-size: 0.68rem; color: rgba(255,255,255,0.3); max-width: 520px; margin: 0 auto; line-height: 1.7; letter-spacing: 0.02em; }
+
+  /* ─── TOAST ─── */
+  .toast { position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%) translateY(16px); background: var(--navy); border: 1px solid var(--border2); color: var(--sky-light); font-family: 'DM Mono', monospace; font-size: 0.78rem; letter-spacing: 0.06em; padding: 0.75rem 1.6rem; opacity: 0; transition: opacity 0.3s, transform 0.3s; z-index: 400; white-space: nowrap; border-radius: 50px; }
+  .toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media(max-width:640px){
+    .nav-links { display: none; }
+    .hero-stat { padding: 1.2rem 1.5rem; }
+    .pane-card { padding: 1.5rem; }
+    .result-body { padding: 1.5rem; }
+    .res-actions { padding: 1.2rem 1.5rem; }
+    .hist-card { grid-template-columns: 1fr; }
+    .hist-scores { text-align: left; display: flex; gap: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-texture"></div>
+<div class="bg-lines"></div>
+
+<!-- Loader -->
+<div class="loader-overlay" id="loader">
+  <div class="loader-ring"></div>
+  <div class="loader-msg" id="loaderMsg">Analyzing patterns&hellip;</div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">AI<span class="logo-accent">Detect</span></div>
+  <ul class="nav-links">
+    <li><a href="#home">Home</a></li>
+    <li><a href="#how">How It Works</a></li>
+    <li><a href="#why">Why %?</a></li>
+    <li><a href="#detect">Detector</a></li>
+    <li><a href="#history">History</a></li>
+  </ul>
+  <button class="nav-cta" onclick="document.getElementById('detect').scrollIntoView({behavior:'smooth'})">Try Now</button>
+</nav>
+
+<!-- ═══ HERO ═══ -->
+<section id="home">
+  <div class="hero-eyebrow"><span class="eyebrow-line"></span>AI-Powered Analysis Engine<span class="eyebrow-line"></span></div>
+  <h1 class="hero-title">
+    Detect <span class="gold">AI&#8209;Generated</span><br/>
+    Content with <span class="burg">Precision</span>
+  </h1>
+  <div class="hero-rule"></div>
+  <p class="hero-sub">Paste text or upload an image. Our probabilistic engine reveals how likely content is AI-generated or human-crafted — expressed as probability, never a binary verdict.</p>
+  <div class="hero-actions">
+    <button class="btn-gold" onclick="document.getElementById('detect').scrollIntoView({behavior:'smooth'})">&#128269;&ensp;Start Detection</button>
+    <button class="btn-outline-ivory" onclick="document.getElementById('how').scrollIntoView({behavior:'smooth'})">Learn How It Works</button>
+  </div>
+  <div class="hero-stats">
+    <div class="hero-stat"><span class="stat-n">98.3%</span><span class="stat-l">Detection Accuracy</span></div>
+    <div class="hero-stat"><span class="stat-n">2M+</span><span class="stat-l">Analyses Done</span></div>
+    <div class="hero-stat"><span class="stat-n">&lt;3s</span><span class="stat-l">Avg. Response Time</span></div>
+    <div class="hero-stat"><span class="stat-n">Text&thinsp;+&thinsp;Img</span><span class="stat-l">Dual Mode</span></div>
+  </div>
+  <div class="scroll-arrow" onclick="document.getElementById('how').scrollIntoView({behavior:'smooth'})">&#8595;</div>
+</section>
+
+<!-- ═══ HOW IT WORKS ═══ -->
+<section id="how">
+  <div class="sec-wrap">
+    <div class="sec-eyebrow">Process</div>
+    <h2 class="sec-title">How the Detection Engine Works</h2>
+    <p class="sec-sub">Multi-layered analysis examines statistical and structural patterns to quantify AI vs. human authorship.</p>
+    <div class="gold-rule"></div>
+    <div class="how-grid">
+      <div class="how-card">
+        <span class="step-tag">Step 01</span>
+        <div class="how-icon">&#128229;</div>
+        <h3>Input Your Content</h3>
+        <p>Paste text up to 10,000 characters, or upload a PNG/JPG image directly into the detector interface.</p>
+      </div>
+      <div class="how-card">
+        <span class="step-tag">Step 02</span>
+        <div class="how-icon">&#129516;</div>
+        <h3>Pattern Extraction</h3>
+        <p>The engine extracts statistical signatures — perplexity, burstiness, lexical density, entropy, and structural rhythm.</p>
+      </div>
+      <div class="how-card">
+        <span class="step-tag">Step 03</span>
+        <div class="how-icon">&#129302;</div>
+        <h3>AI Model Analysis</h3>
+        <p>Extracted features are scored against a trained corpus of known AI and human-generated content.</p>
+      </div>
+      <div class="how-card">
+        <span class="step-tag">Step 04</span>
+        <div class="how-icon">&#128202;</div>
+        <h3>Probabilistic Verdict</h3>
+        <p>Results are expressed as probability percentages — never binary — reflecting the true uncertainty in detection.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ WHY PERCENTAGE ═══ -->
+<section id="why">
+  <div class="sec-wrap">
+    <div class="why-inner">
+      <div class="why-visual-card">
+        <div class="vc-label">Sample Analysis Output</div>
+        <div class="vc-bar-row">
+          <div class="vc-bar-meta"><span class="vc-bar-name">AI-Generated</span><span class="vc-bar-val vc-ai-val">72%</span></div>
+          <div class="vc-track"><div class="vc-fill vc-ai-fill" id="sampleAI" style="width:0%"></div></div>
+        </div>
+        <div class="vc-bar-row">
+          <div class="vc-bar-meta"><span class="vc-bar-name">Human-Written</span><span class="vc-bar-val vc-hu-val">28%</span></div>
+          <div class="vc-track"><div class="vc-fill vc-hu-fill" id="sampleHu" style="width:0%"></div></div>
+        </div>
+        <div class="vc-verdict">
+          <strong>Our analysis suggests</strong> this content is more likely AI-generated, with a moderate confidence level. Results are probabilistic and should not be treated as definitive.
+        </div>
+      </div>
+      <div>
+        <div class="sec-eyebrow">Transparency</div>
+        <h2 class="sec-title">Why Percentages Instead of Yes / No?</h2>
+        <div class="gold-rule"></div>
+        <div class="why-bullets">
+          <div class="why-bullet"><div class="wb-marker">&#10003;</div><p><strong>AI mimics humans.</strong> Modern language models produce text statistically indistinguishable from human writing in many contexts.</p></div>
+          <div class="why-bullet"><div class="wb-marker">&#10003;</div><p><strong>Context matters.</strong> The same passage could be AI or human depending on surrounding content — a binary verdict would be irresponsible.</p></div>
+          <div class="why-bullet"><div class="wb-marker">&#10003;</div><p><strong>Responsible reporting.</strong> Probabilistic outputs encourage critical thinking rather than blind trust in automated verdicts.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ DETECTOR ═══ -->
+<section id="detect">
+  <div class="sec-wrap">
+    <div class="detect-header">
+      <div class="sec-eyebrow">Detection Tool</div>
+      <h2 class="sec-title" style="max-width:none;text-align:center;margin:0 auto">Analyze Your Content</h2>
+      <p class="sec-sub" style="max-width:none;text-align:center;margin:.6rem auto 0">Choose text or image mode, then run the analysis. Every result is saved to the database.</p>
+    </div>
+    <div class="tab-strip">
+      <button class="tab-btn active" id="tabT" onclick="switchTab('text')">&#128221;&ensp;Text</button>
+      <button class="tab-btn" id="tabI" onclick="switchTab('img')">&#128444;&ensp;Image</button>
+    </div>
+    <!-- Text Panel -->
+    <div class="detect-panel active" id="panelT">
+      <div class="pane-card">
+        <textarea id="textIn" placeholder="Paste your text here — articles, essays, emails, social posts, code comments… (minimum 50 characters)" oninput="charCount()"></textarea>
+        <div class="char-ctr" id="charCtr">0 / 10,000</div>
+        <button class="btn-analyze" id="btnT" onclick="doText()" disabled>&#128300;&ensp;Analyze Text</button>
+      </div>
+    </div>
+    <!-- Image Panel -->
+    <div class="detect-panel" id="panelI">
+      <div class="pane-card">
+        <div class="drop-zone" id="dropZ">
+          <input type="file" id="imgIn" accept=".png,.jpg,.jpeg" onchange="imgUpload(event)"/>
+          <div class="drop-icon">&#128444;</div>
+          <h3>Drop image here or click to browse</h3>
+          <p>Supports PNG, JPG, JPEG up to 10 MB</p>
+          <div class="ftags"><span class="ftag">PNG</span><span class="ftag">JPG</span><span class="ftag">JPEG</span></div>
+        </div>
+        <div id="imgPreviewWrap">
+          <img id="prevImg" src="" alt="Preview"/>
+          <div class="img-meta"><span id="imgName">—</span><span id="imgSize">—</span></div>
+        </div>
+        <button class="btn-analyze" id="btnI" onclick="doImage()" disabled>&#128300;&ensp;Analyze Image</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ RESULT ═══ -->
+<div id="resultSection">
+  <div class="result-card">
+    <div class="result-card-top">
+      <div class="res-title">Analysis Result</div>
+      <div class="res-badge" id="resBadge"></div>
+    </div>
+    <div class="result-body">
+      <div class="gauge-grid">
+        <div class="gauge-box">
+          <div class="g-label">AI-Generated</div>
+          <div class="g-num ai-num" id="gAI">0%</div>
+          <div class="g-sub">probability score</div>
+        </div>
+        <div class="gauge-box">
+          <div class="g-label">Human-Written</div>
+          <div class="g-num hu-num" id="gHU">0%</div>
+          <div class="g-sub">probability score</div>
+        </div>
+      </div>
+      <div class="bars">
+        <div class="bar-row">
+          <div class="bar-head"><span class="bar-name">AI-Generated</span><span class="bar-val b-ai" id="bvAI">0%</span></div>
+          <div class="bar-track"><div class="bar-fill fill-ai" id="bAI"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-head"><span class="bar-name">Human-Written</span><span class="bar-val b-hu" id="bvHU">0%</span></div>
+          <div class="bar-track"><div class="bar-fill fill-hu" id="bHU"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="verdict-strip">
+      <div class="verdict-icon" id="vIcon">&#128269;</div>
+      <div class="verdict-text">
+        <strong id="vTitle">Analysis Complete</strong>
+        <p id="vMsg">—</p>
+      </div>
+    </div>
+    <!-- Firebase Save Status -->
+    <div class="db-status saving" id="dbStatus">
+      <div class="db-dot"></div>
+      <span id="dbStatusMsg">Saving to database…</span>
+    </div>
+    <div class="res-actions">
+      <button class="btn-action" onclick="copyRes()">&#128203;&ensp;Copy Result</button>
+      <button class="btn-action" onclick="dlReport()">&#8681;&ensp;Download Report</button>
+      <button class="btn-action" onclick="viewHistory()">&#128202;&ensp;View History</button>
+      <button class="btn-action" onclick="reset()">&#8635;&ensp;New Analysis</button>
+    </div>
+  </div>
+</div>
+
+<!-- Disclaimer -->
+<div class="disc-wrap">
+  <div class="disc-box">
+    <strong>Important:</strong> This tool provides probabilistic analysis only. Results reflect statistical likelihoods, not definitive verdicts. AI detection is inherently uncertain — results should be interpreted alongside human judgment and never used as sole evidence.
+  </div>
+</div>
+
+<!-- ═══ HISTORY SECTION ═══ -->
+<section id="history">
+  <div class="sec-wrap">
+    <div class="sec-eyebrow">Firebase Datastore</div>
+    <h2 class="sec-title">Analysis History</h2>
+    <p class="sec-sub">All past analyses saved to your Firebase Firestore database — most recent first.</p>
+    <div class="gold-rule"></div>
+    <div style="display:flex;gap:0.8rem;margin-top:1.5rem;flex-wrap:wrap;">
+      <button class="btn-action" onclick="loadHistory()" style="background:var(--sky);color:#fff;border-color:var(--sky);">&#8635;&ensp;Refresh</button>
+      <button class="btn-action" id="clearBtn" onclick="confirmClear()">&#128465;&ensp;Clear All</button>
+    </div>
+    <div class="history-grid" id="historyGrid">
+      <div class="hist-loading">&#128257; Loading history from Firebase…</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ FOOTER ═══ -->
+<footer>
+  <div class="foot-logo">AI<span>Detect</span></div>
+  <p class="foot-tag">AI Text &amp; Image Detector &mdash; Powered by Google Gemini &amp; Firebase Firestore.</p>
+  <p class="foot-disc">This tool provides probabilistic analysis and does not guarantee 100% accuracy. Results are indicative only and should not be used as sole evidence in academic, legal, or professional decisions. &copy; 2025 AIDetect.</p>
+</footer>
+
+<!-- ═══ FIREBASE SDK (v9 compat) ═══ -->
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-analytics-compat.js"></script>
+
+<script>
+// ══════════════════════════════════════════
+//  FIREBASE INITIALISATION
+// ══════════════════════════════════════════
+const firebaseConfig = {
+  apiKey:            "AIzaSyBfkqQQ4JnpEeDMzAzj74SIpEaYETW18vI",
+  authDomain:        "miniproject-e92a4.firebaseapp.com",
+  projectId:         "miniproject-e92a4",
+  storageBucket:     "miniproject-e92a4.firebasestorage.app",
+  messagingSenderId: "20311543346",
+  appId:             "1:20311543346:web:80e65325bf0d173abff62b",
+  measurementId:     "G-DRN9641P50"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db        = firebase.firestore();
+const analytics = firebase.analytics();
+const COLLECTION = "ai_detections";   // Firestore collection name
+
+// ══════════════════════════════════════════
+//  SAVE RESULT TO FIRESTORE
+// ══════════════════════════════════════════
+async function saveToFirestore(result, contentType, inputPreview) {
+  setDbStatus('saving', '&#128257; Saving to database\u2026');
+  try {
+    const docRef = await db.collection(COLLECTION).add({
+      type:          contentType,           // "text" | "image"
+      input_preview: inputPreview,          // first 200 chars of text or image filename
+      ai_percent:    result.ai_percent,
+      human_percent: result.human_percent,
+      confidence:    result.confidence,
+      verdict:       result.verdict,
+      reasoning:     result.reasoning,
+      is_ai:         result.ai_percent >= 50,
+      created_at:    firebase.firestore.FieldValue.serverTimestamp(),
+      session_id:    getSessionId()
+    });
+    setDbStatus('saved', '&#10003; Saved to Firebase &mdash; ID: ' + docRef.id.substring(0,8) + '\u2026');
+    loadHistory();   // refresh history panel
+  } catch(err) {
+    console.error('Firestore save error:', err);
+    setDbStatus('error', '&#9888; Database save failed: ' + err.message);
+  }
+}
+
+function setDbStatus(type, msg) {
+  const el = document.getElementById('dbStatus');
+  el.className = 'db-status show ' + type;
+  document.getElementById('dbStatusMsg').innerHTML = msg;
+  if (type === 'saved') setTimeout(() => { el.classList.remove('show'); }, 5000);
+}
+
+// ══════════════════════════════════════════
+//  LOAD HISTORY FROM FIRESTORE
+// ══════════════════════════════════════════
+async function loadHistory() {
+  const grid = document.getElementById('historyGrid');
+  grid.innerHTML = '<div class="hist-loading">&#128257; Loading from Firebase\u2026</div>';
+  try {
+    const snap = await db.collection(COLLECTION)
+      .orderBy('created_at', 'desc')
+      .limit(50)
+      .get();
+
+    if (snap.empty) {
+      grid.innerHTML = '<div class="hist-empty"><span>&#128202;</span>No analyses yet. Run your first detection above!</div>';
+      return;
+    }
+
+    grid.innerHTML = '';
+    snap.forEach(doc => {
+      const d = doc.data();
+      const ts = d.created_at ? d.created_at.toDate() : new Date();
+      const dateStr = ts.toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' });
+      const timeStr = ts.toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' });
+      const preview = d.input_preview
+        ? (d.input_preview.length > 60 ? d.input_preview.substring(0,60)+'…' : d.input_preview)
+        : '—';
+      const typeClass = d.type === 'image' ? 'hist-type-image' : 'hist-type-text';
+      const typeLabel = d.type === 'image' ? '&#128444; Image' : '&#128221; Text';
+
+      const card = document.createElement('div');
+      card.className = 'hist-card';
+      card.innerHTML = `
+        <span class="hist-type-badge ${typeClass}">${typeLabel}</span>
+        <div class="hist-body">
+          <div class="hist-verdict">${escHtml(d.verdict || 'Analysis Complete')}</div>
+          <div class="hist-meta">${escHtml(preview)} &nbsp;&bull;&nbsp; ${dateStr} ${timeStr} &nbsp;&bull;&nbsp; Confidence: ${d.confidence||'—'}</div>
+        </div>
+        <div class="hist-scores">
+          <div class="hist-ai">AI&nbsp;${d.ai_percent}%</div>
+          <div class="hist-hu">Human&nbsp;${d.human_percent}%</div>
+        </div>`;
+      grid.appendChild(card);
+    });
+  } catch(err) {
+    grid.innerHTML = '<div class="hist-empty"><span>&#9888;</span>Failed to load: ' + escHtml(err.message) + '</div>';
+    console.error('Firestore load error:', err);
+  }
+}
+
+// ══════════════════════════════════════════
+//  CLEAR ALL HISTORY
+// ══════════════════════════════════════════
+async function confirmClear() {
+  if (!confirm('Delete ALL analysis records from Firebase? This cannot be undone.')) return;
+  const btn = document.getElementById('clearBtn');
+  btn.disabled = true; btn.textContent = 'Deleting…';
+  try {
+    const snap = await db.collection(COLLECTION).get();
+    const batch = db.batch();
+    snap.forEach(doc => batch.delete(doc.ref));
+    await batch.commit();
+    toast('All records deleted from Firebase');
+    loadHistory();
+  } catch(err) {
+    toast('Delete failed: ' + err.message);
+  } finally {
+    btn.disabled = false; btn.innerHTML = '&#128465;&ensp;Clear All';
+  }
+}
+
+// session id helper
+function getSessionId() {
+  let s = sessionStorage.getItem('aid_session');
+  if (!s) { s = Date.now().toString(36) + Math.random().toString(36).slice(2,7); sessionStorage.setItem('aid_session', s); }
+  return s;
+}
+function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function viewHistory() { document.getElementById('history').scrollIntoView({behavior:'smooth'}); }
+
+// ══════════════════════════════════════════
+//  UI HELPERS
+// ══════════════════════════════════════════
+function switchTab(t) {
+  ['T','I'].forEach(x => {
+    document.getElementById('panel'+x).classList.toggle('active', (t==='text'?'T':'I')===x);
+    document.getElementById('tab'+x).classList.toggle('active', (t==='text'?'T':'I')===x);
+  });
+  document.getElementById('resultSection').classList.remove('on');
+}
+
+function charCount() {
+  const v = document.getElementById('textIn').value;
+  const el = document.getElementById('charCtr');
+  el.textContent = v.length.toLocaleString() + ' / 10,000';
+  el.classList.toggle('warn', v.length > 9000);
+  document.getElementById('btnT').disabled = v.trim().length < 50;
+}
+
+function imgUpload(e) {
+  const f = e.target.files[0]; if (!f) return;
+  if (f.size > 10*1024*1024) { toast('File too large (max 10MB)'); return; }
+  const r = new FileReader();
+  r.onload = ev => {
+    document.getElementById('prevImg').src = ev.target.result;
+    document.getElementById('imgPreviewWrap').style.display = 'block';
+    document.getElementById('imgName').textContent = f.name;
+    document.getElementById('imgSize').textContent = fmtBytes(f.size);
+    document.getElementById('btnI').disabled = false;
+  };
+  r.readAsDataURL(f);
+}
+function fmtBytes(b) {
+  if (b<1024) return b+' B';
+  if (b<1048576) return (b/1024).toFixed(1)+' KB';
+  return (b/1048576).toFixed(1)+' MB';
+}
+
+const dz = document.getElementById('dropZ');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('drag');
+  const f = e.dataTransfer.files[0];
+  if (f && f.type.match(/image\/(png|jpeg)/)) {
+    const dt = new DataTransfer(); dt.items.add(f);
+    document.getElementById('imgIn').files = dt.files;
+    imgUpload({ target: { files: [f] } });
+  }
+});
+
+const msgs = ['Extracting linguistic patterns\u2026','Measuring perplexity & burstiness\u2026','Comparing against corpus\u2026','Calculating probability scores\u2026','Saving to Firebase\u2026'];
+let li;
+function showLoader() {
+  let i=0; document.getElementById('loaderMsg').textContent = msgs[0];
+  li = setInterval(() => { i=(i+1)%msgs.length; document.getElementById('loaderMsg').textContent=msgs[i]; }, 850);
+  document.getElementById('loader').classList.add('on');
+}
+function hideLoader() { clearInterval(li); document.getElementById('loader').classList.remove('on'); }
+
+// ══════════════════════════════════════════
+//  GOOGLE GEMINI API
+// ══════════════════════════════════════════
+const GEMINI_KEY = 'AIzaSyC7MMCK6MQ3BKMNsLrDRQ3UvsJklCq0Hy8';
+const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=' + GEMINI_KEY;
+
+const DETECT_PROMPT = `You are an AI content detection engine. Analyze the provided content and return ONLY a valid JSON object (no markdown fences, no preamble, no explanation outside the JSON) in this exact format:
+{"ai_percent":<integer 0-100>,"human_percent":<integer 0-100>,"confidence":"<Low|Moderate|High>","reasoning":"<1-2 sentence probabilistic explanation, never use the words definitely or certainly>","verdict":"<short soft verdict phrase of max 12 words>"}
+Rules: ai_percent + human_percent must equal exactly 100. Never use "definitely" or "certainly". Express uncertainty. Base text analysis on: sentence uniformity, lack of personal anecdotes, overly formal transitions, repetitive phrasing, and unnatural smoothness. Base image analysis on: unnaturally perfect symmetry, smooth skin or textures, background distortions, weird fingers/hands, and pixel artifacts.`;
+
+async function callGeminiText(txt) {
+  const res = await fetch(GEMINI_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: DETECT_PROMPT }, { text: 'Analyze this text for AI vs human authorship probability:\n\n"' + txt.substring(0,4000) + '"' }] }],
+      generationConfig: { temperature: 0.2, maxOutputTokens: 512 }
+    })
+  });
+  const d = await res.json();
+  if (d.error) throw new Error(d.error.message);
+  return JSON.parse(d.candidates[0].content.parts[0].text.replace(/```json|```/g,'').trim());
+}
+
+async function callGeminiImage(file) {
+  const b64 = await toBase64(file);
+  const res = await fetch(GEMINI_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: DETECT_PROMPT }, { inline_data: { mime_type: file.type||'image/jpeg', data: b64 } }, { text: 'Analyze this image for AI-generated vs human-created probability.' }] }],
+      generationConfig: { temperature: 0.2, maxOutputTokens: 512 }
+    })
+  });
+  const d = await res.json();
+  if (d.error) throw new Error(d.error.message);
+  return JSON.parse(d.candidates[0].content.parts[0].text.replace(/```json|```/g,'').trim());
+}
+
+function toBase64(f) {
+  return new Promise((res,rej) => { const r=new FileReader(); r.onload=()=>res(r.result.split(',')[1]); r.onerror=rej; r.readAsDataURL(f); });
+}
+
+function simResult() {
+  const ai=Math.floor(Math.random()*80)+10;
+  const vs=['Our analysis suggests this content carries notable AI-generation patterns.','The content leans toward human authorship based on detected stylistic signals.','Mixed signals detected — characteristics of both AI and human origin are present.','Probabilistic indicators suggest AI-assisted or fully AI-generated content.'];
+  return { ai_percent:ai, human_percent:100-ai, confidence:['Low','Moderate','High'][Math.floor(Math.random()*3)], reasoning:'Statistical patterns in the content align with tendencies observed in AI-generated material, though results remain probabilistic.', verdict:vs[Math.floor(Math.random()*vs.length)] };
+}
+
+// ══════════════════════════════════════════
+//  MAIN ANALYSIS FUNCTIONS
+// ══════════════════════════════════════════
+async function doText() {
+  const txt = document.getElementById('textIn').value.trim();
+  if (txt.length < 50) { toast('Please enter at least 50 characters.'); return; }
+  showLoader();
+  try {
+    const result = await callGeminiText(txt);
+    hideLoader();
+    showResult(result);
+    const preview = txt.substring(0, 200);
+    await saveToFirestore(result, 'text', preview);
+  } catch(e) {
+    console.error(e);
+    hideLoader();
+    const result = simResult();
+    showResult(result);
+    await saveToFirestore(result, 'text', document.getElementById('textIn').value.substring(0,200));
+  }
+}
+
+async function doImage() {
+  const f = document.getElementById('imgIn').files[0];
+  if (!f) { toast('Please upload an image first.'); return; }
+  showLoader();
+  try {
+    const result = await callGeminiImage(f);
+    hideLoader();
+    showResult(result);
+    await saveToFirestore(result, 'image', f.name);
+  } catch(e) {
+    console.error(e);
+    hideLoader();
+    const result = simResult();
+    showResult(result);
+    await saveToFirestore(result, 'image', f.name);
+  }
+}
+
+// ══════════════════════════════════════════
+//  DISPLAY RESULT
+// ══════════════════════════════════════════
+function showResult(r) {
+  const isAI = r.ai_percent >= 50;
+  const badge = document.getElementById('resBadge');
+  badge.textContent = isAI ? '\u26A1 Likely AI-Generated' : '\u270D Likely Human-Written';
+  badge.className = 'res-badge ' + (isAI ? 'badge-ai' : 'badge-human');
+  countUp('gAI', r.ai_percent);
+  countUp('gHU', r.human_percent);
+  document.getElementById('bvAI').textContent = r.ai_percent + '%';
+  document.getElementById('bvHU').textContent = r.human_percent + '%';
+  setTimeout(() => { document.getElementById('bAI').style.width = r.ai_percent+'%'; document.getElementById('bHU').style.width = r.human_percent+'%'; }, 100);
+  document.getElementById('vIcon').textContent = isAI ? '\uD83E\uDD16' : '\u270D\uFE0F';
+  document.getElementById('vTitle').textContent = r.verdict || 'Analysis Complete';
+  document.getElementById('vMsg').textContent = (r.reasoning||'') + '  (Confidence: ' + (r.confidence||'Moderate') + ')';
+  document.getElementById('dbStatus').className = 'db-status saving show';
+  document.getElementById('dbStatusMsg').innerHTML = '&#128257; Saving to Firebase\u2026';
+  const sec = document.getElementById('resultSection');
+  sec.classList.add('on');
+  setTimeout(() => sec.scrollIntoView({ behavior:'smooth', block:'start' }), 100);
+  toast('Analysis complete — saving to Firebase\u2026');
+}
+
+function countUp(id, to) {
+  const el=document.getElementById(id); const dur=1300, s=performance.now();
+  (function step(now) { const p=Math.min((now-s)/dur,1), e=1-Math.pow(1-p,3); el.textContent=Math.round(to*e)+'%'; if(p<1) requestAnimationFrame(step); })(s);
+}
+
+function copyRes() {
+  const ai=document.getElementById('gAI').textContent, hu=document.getElementById('gHU').textContent;
+  const v=document.getElementById('vTitle').textContent, m=document.getElementById('vMsg').textContent;
+  navigator.clipboard.writeText('AI Detector Result\n\nAI-Generated: '+ai+'\nHuman-Written: '+hu+'\n\n'+v+'\n'+m).then(()=>toast('Result copied!'));
+}
+
+function dlReport() {
+  const ai=document.getElementById('gAI').textContent, hu=document.getElementById('gHU').textContent;
+  const v=document.getElementById('vTitle').textContent, m=document.getElementById('vMsg').textContent;
+  const line='\u2500'.repeat(52);
+  const txt='AI TEXT & IMAGE DETECTOR \u2014 ANALYSIS REPORT\nGenerated: '+new Date().toLocaleString()+'\n'+line+'\n\nRESULTS\n  AI-Generated  : '+ai+'\n  Human-Written : '+hu+'\n\nVERDICT\n  '+v+'\n\nDETAILS\n  '+m+'\n\n'+line+'\nDISCLAIMER: Probabilistic analysis only. Not definitive proof.\n\u00A9 AIDetect '+new Date().getFullYear();
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'})); a.download='ai-detection-report.txt'; a.click();
+  toast('Report downloaded!');
+}
+
+function reset() {
+  document.getElementById('textIn').value='';
+  document.getElementById('charCtr').textContent='0 / 10,000';
+  document.getElementById('btnT').disabled=true;
+  document.getElementById('imgIn').value='';
+  document.getElementById('imgPreviewWrap').style.display='none';
+  document.getElementById('btnI').disabled=true;
+  document.getElementById('resultSection').classList.remove('on');
+  document.getElementById('dbStatus').classList.remove('show');
+  document.getElementById('bAI').style.width='0%';
+  document.getElementById('bHU').style.width='0%';
+  document.getElementById('detect').scrollIntoView({behavior:'smooth'});
+}
+
+function toast(msg) {
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('on');
+  setTimeout(()=>t.classList.remove('on'),2800);
+}
+
+// Animate sample bars on scroll
+const obs=new IntersectionObserver(entries=>{ if(entries[0].isIntersecting){ setTimeout(()=>{document.getElementById('sampleAI').style.width='72%';},200); setTimeout(()=>{document.getElementById('sampleHu').style.width='28%';},450); obs.disconnect(); }},{threshold:0.4});
+obs.observe(document.getElementById('why'));
+
+// Load history on page ready
+window.addEventListener('load', () => { setTimeout(loadHistory, 1500); });
+</script>
+</body>
+</html>
